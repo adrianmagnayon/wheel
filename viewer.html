@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wheel of Names – Viewer</title>
+<style>
+:root{--bg:#f6f4ff;--sf:#fff;--tx:#1b1530;--mu:#6d6788;--bd:#ddd8f0;--ac:#7c3aed;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14101f;--sf:#201a33;--tx:#f2eefc;--mu:#a59fbf;--bd:#3a3254;--ac:#9d6bff}}
+:root[data-theme="dark"]{--bg:#14101f;--sf:#201a33;--tx:#f2eefc;--mu:#a59fbf;--bd:#3a3254;--ac:#9d6bff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#stage{position:relative;min-height:100vh;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:hidden}
+.top{width:100%;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.b{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+.b.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.cnt{color:var(--mu);font-size:.9rem}
+#ttl{margin:0;text-align:center;font-weight:900;font-size:clamp(2.2rem,9vw,4.2rem);line-height:1.15;word-break:break-word}
+.wrap{position:relative;width:min(100%,66vh,640px);aspect-ratio:1;margin:auto}
+#wh{width:100%;height:100%;display:block}
+.ptr{position:absolute;top:-2px;left:50%;translate:-50% 0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:32px solid var(--tx);z-index:2;filter:drop-shadow(0 2px 2px #0006)}
+#rec{text-align:center;font-weight:700;font-size:1.1rem;min-height:1.5em}
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:5;padding:20px;text-align:center}
+.ov small{color:#fff;opacity:.85;letter-spacing:.3em;font-size:clamp(1rem,3.5vw,1.7rem)}
+#wn{color:#fff;font-weight:900;font-size:clamp(3.2rem,16vw,9rem);line-height:1.05;word-break:break-word}
+#cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#jn{margin:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#jn input{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:10px;font:inherit;width:180px}
+</style></head><body>
+<div id="stage">
+  <div class="top"><span class="cnt" id="st">Connecting…</span><span><button class="b" id="sb">🔊 Sound on</button> <button class="b" id="fsb">⛶ Full screen</button></span></div>
+  <h1 id="ttl">Wheel of Names</h1>
+  <div id="jn" hidden><input id="rc" placeholder="Room code"><button class="b pri" id="jb">Join</button></div>
+  <div class="wrap" id="ww"><div class="ptr"></div><canvas id="wh"></canvas></div>
+  <div class="cnt" id="md"></div>
+  <div id="rec"></div>
+  <div class="ov" id="ov" hidden><small>WINNER</small><div id="wn"></div><button class="b pri" id="ok" style="font-size:1.2rem;padding:12px 28px">OK</button></div>
+  <canvas id="cf"></canvas>
+</div>
+<script>
+const $=s=>document.querySelector(s),TAU=Math.PI*2,Q=new URLSearchParams(location.search);
+const DB=(Q.get('db')||'https://scoreboard-716f6-default-rtdb.firebaseio.com').replace(/\/$/,''),room=(Q.get('room')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
+const NM={wheel:'wheel',slot:'slot machine',cards:'cards',teams:'team maker',multi:'multi-draw'};
+let W={a:[],c:['#ef476f','#ffd166','#06d6a0','#118ab2','#8338ec','#ff9f1c','#2ec4b6','#e63946']},ang=0,busy=false,snd=true,rec=[],hide;
+const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+const segs=a=>{const T=a.reduce((s,o)=>s+o.w,0);let c=0;return a.map(o=>{const st=c/T*TAU;c+=o.w;return[st,o.w/T*TAU]})};
+let AC;function beep(f,d,t=0,v=.08){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const tick=()=>beep(700+Math.random()*80,.04),chime=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.3,i*.1,.1));
+function boom(){const c=$('#cf'),x=c.getContext('2d');c.width=c.clientWidth;c.height=c.clientHeight;const ps=Array.from({length:120},()=>({x:c.width/2,y:c.height/2,vx:(Math.random()-.5)*14,vy:-Math.random()*14-3,r:Math.random()*6+3,c:W.c[Math.random()*W.c.length|0],a:Math.random()*6}));let f=0;(function z(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.a+=.2;x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6);x.restore()});if(++f<110)requestAnimationFrame(z);else x.clearRect(0,0,c.width,c.height)})()}
+function draw(){const cv=$('#wh'),d=devicePixelRatio||1,w=cv.clientWidth;if(!w)return;cv.width=cv.height=w*d;const c=cv.getContext('2d');c.scale(d,d);const R=w/2,a=W.a,ac=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()||'#7c3aed';
+ if(!a.length){c.fillStyle=ac;c.globalAlpha=.25;c.beginPath();c.arc(R,R,R-6,0,TAU);c.fill();c.globalAlpha=1;c.fillStyle=getComputedStyle(document.body).color;c.font='600 18px system-ui';c.textAlign='center';c.fillText('Waiting for the host…',R,R);return}
+ const g=segs(a);
+ a.forEach((o,i)=>{const[st,sa]=g[i],a0=ang+st,col=W.c[i%W.c.length];c.beginPath();c.moveTo(R,R);c.arc(R,R,R-6,a0,a0+sa);c.closePath();c.fillStyle=col;c.fill();c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.stroke();
+  c.save();c.translate(R,R);c.rotate(a0+sa/2);c.textAlign='right';c.textBaseline='middle';c.fillStyle=lum(col)>.6?'#111':'#fff';
+  const fs=Math.max(9,Math.min(R*.13,R*sa*.55));let t=o.t,cut=0;c.font='600 '+fs+'px system-ui,sans-serif';const mw=R*.68;
+  while(c.measureText(t).width>mw&&t.length>1){t=t.slice(0,-1);cut=1}if(cut)t=t.slice(0,-1)+'…';c.fillText(t,R-22,0);c.restore()});
+ c.beginPath();c.arc(R,R,R*.1,0,TAU);c.fillStyle=ac;c.fill();c.lineWidth=4;c.strokeStyle='#fff';c.stroke()}
+function runSpin(a,st,tgt,secs,done){busy=true;const g=segs(a),t0=performance.now(),D=secs*1000;let last=-1;ang=st;
+ (function f(t){const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,4);ang=st+(tgt-st)*e;const pos=(((-Math.PI/2-ang)%TAU)+TAU)%TAU,i=g.findIndex(x=>pos>=x[0]&&pos<x[0]+x[1]);if(i!==last){if(last>=0)tick();last=i}draw();
+  if(p<1)requestAnimationFrame(f);else{busy=false;ang=tgt%TAU;draw();done()}})(t0)}
+function showWin(n){boom();chime();$('#wn').textContent=n;$('#ov').hidden=false;rec.unshift(n);rec=rec.slice(0,5);$('#rec').textContent='Recent: '+rec.join(' · ');clearTimeout(hide);hide=setTimeout(()=>$('#ov').hidden=true,12000)}
+function stream(path,fn){let first=true;const es=new EventSource(DB+'/wheel/'+room+'/'+path+'.json');
+ es.addEventListener('open',()=>{first=true;$('#st').textContent='🟢 Live · room '+room});
+ es.addEventListener('put',e=>{try{const m=JSON.parse(e.data);if(m.path==='/'){fn(m.data,first)}first=false}catch(x){}});
+ es.onerror=()=>{$('#st').textContent='Reconnecting…'}}
+function onState(d){if(!d||!Array.isArray(d.a))return;W={a:d.a.map(x=>({t:String(x[0]).slice(0,60),w:+x[1]||1})),c:(Array.isArray(d.c)?d.c:[]).filter(c=>/^#[0-9a-f]{6}$/i.test(c))};if(!W.c.length)W.c=['#ef476f','#ffd166','#06d6a0','#118ab2','#8338ec','#ff9f1c','#2ec4b6','#e63946'];
+ $('#ttl').textContent=String(d.ti||'Wheel of Names').slice(0,80);document.title=$('#ttl').textContent;$('#md').textContent=d.m&&d.m!=='wheel'?'The host is using the '+(NM[d.m]||'other mode')+' — winners pop up here.':'';if(!busy)draw()}
+function onEv(d,first){if(!d||first)return;if(d.k==='wspin'&&d.d&&!busy)runSpin(W.a,+d.d.a||0,+d.d.t||0,Math.min(12,+d.d.s||5),()=>showWin(String(d.d.n)));
+ else if(d.k==='wwin'&&d.d)showWin(String(d.d.n))}
+$('#ok').onclick=()=>$('#ov').hidden=true;
+$('#sb').onclick=()=>{snd=!snd;$('#sb').textContent=snd?'🔊 Sound on':'🔇 Sound off';if(snd)tick()};
+$('#fsb').onclick=()=>{const s=$('#stage');try{document.fullscreenElement?document.exitFullscreen():s.requestFullscreen&&s.requestFullscreen()}catch(e){}setTimeout(draw,200)};
+$('#jb').onclick=()=>{const c=$('#rc').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');if(c){Q.set('room',c);location.search='?'+Q}};
+addEventListener('resize',draw);addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}},{once:true});
+if(!room){$('#jn').hidden=false;$('#ww').hidden=true;$('#st').textContent='Enter the room code'}else{stream('state',onState);stream('ev',onEv)}
+draw();
+</script></body></html>
