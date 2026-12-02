@@ -24,13 +24,29 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-appl
 #cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 #jn{margin:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #jn input{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:10px;font:inherit;width:180px}
+.view{width:100%;display:flex;justify-content:center;flex:1;align-items:center}
+#vteams>div,#vmulti>div{width:100%}
+#reel{width:min(94%,680px);border:4px solid var(--bd);border-radius:22px;overflow:hidden;background:var(--bg)}
+.rr{padding:14px 16px;text-align:center;font-weight:800;font-size:clamp(1.2rem,5vw,2rem);opacity:.35;min-height:1.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#r1{opacity:1;font-size:clamp(2.4rem,11vw,5.5rem);padding:26px 16px;background:var(--sf);border-block:3px solid var(--ac)}
+#r1.lock{color:var(--ac)}.bump{animation:bp .12s}@keyframes bp{from{transform:translateY(-30%);opacity:.3}to{transform:none;opacity:1}}
+#cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;width:100%;align-content:start}
+.card{aspect-ratio:3/2;border-radius:14px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:1.5rem;padding:4px;word-break:break-word}
+.card.up{background:var(--bg);color:var(--tx);border:3px solid var(--ac);font-size:1.15rem}
+#tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%}
+.team{border:3px solid;border-radius:14px;padding:10px}.team b{display:block;margin-bottom:4px}
+#mg{display:flex;flex-direction:column;gap:8px}
+.rk{font-weight:800;font-size:clamp(1.5rem,6vw,2.6rem);border:3px solid var(--ac);border-radius:14px;padding:8px 14px;text-align:center;animation:bp .3s}
 </style></head><body>
 <div id="stage">
   <div class="top"><span class="cnt" id="st">Connecting…</span><span><button class="b" id="sb">🔊 Sound on</button> <button class="b" id="fsb">⛶ Full screen</button></span></div>
   <h1 id="ttl">Wheel of Names</h1>
   <div id="jn" hidden><input id="rc" placeholder="Room code"><button class="b pri" id="jb">Join</button></div>
-  <div class="wrap" id="ww"><div class="ptr"></div><canvas id="wh"></canvas></div>
-  <div class="cnt" id="md"></div>
+  <div class="view" id="vwheel"><div class="wrap" id="ww"><div class="ptr"></div><canvas id="wh"></canvas></div></div>
+  <div class="view" id="vslot" hidden><div id="reel"><div class="rr" id="r0"></div><div class="rr" id="r1">Who’s next?</div><div class="rr" id="r2"></div></div></div>
+  <div class="view" id="vcards" hidden><div id="cg"></div></div>
+  <div class="view" id="vteams" hidden><div id="tg"></div></div>
+  <div class="view" id="vmulti" hidden><div id="mg"></div></div>
   <div id="rec"></div>
   <div class="ov" id="ov" hidden><small>WINNER</small><div id="wn"></div><button class="b pri" id="ok" style="font-size:1.2rem;padding:12px 28px">OK</button></div>
   <canvas id="cf"></canvas>
@@ -38,7 +54,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-appl
 <script>
 const $=s=>document.querySelector(s),TAU=Math.PI*2,Q=new URLSearchParams(location.search);
 const DB=(Q.get('db')||'https://scoreboard-716f6-default-rtdb.firebaseio.com').replace(/\/$/,''),room=(Q.get('room')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
-const NM={wheel:'wheel',slot:'slot machine',cards:'cards',teams:'team maker',multi:'multi-draw'};
+const MODES={wheel:1,slot:1,cards:1,teams:1,multi:1};
 let W={a:[],c:['#ef476f','#ffd166','#06d6a0','#118ab2','#8338ec','#ff9f1c','#2ec4b6','#e63946']},ang=0,busy=false,snd=true,rec=[],hide;
 const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
 const segs=a=>{const T=a.reduce((s,o)=>s+o.w,0);let c=0;return a.map(o=>{const st=c/T*TAU;c+=o.w;return[st,o.w/T*TAU]})};
@@ -62,9 +78,25 @@ function stream(path,fn){let first=true;const es=new EventSource(DB+'/wheel/'+ro
  es.addEventListener('put',e=>{try{const m=JSON.parse(e.data);if(m.path==='/'){fn(m.data,first)}first=false}catch(x){}});
  es.onerror=()=>{$('#st').textContent='Reconnecting…'}}
 function onState(d){if(!d||!Array.isArray(d.a))return;W={a:d.a.map(x=>({t:String(x[0]).slice(0,60),w:+x[1]||1})),c:(Array.isArray(d.c)?d.c:[]).filter(c=>/^#[0-9a-f]{6}$/i.test(c))};if(!W.c.length)W.c=['#ef476f','#ffd166','#06d6a0','#118ab2','#8338ec','#ff9f1c','#2ec4b6','#e63946'];
- $('#ttl').textContent=String(d.ti||'Wheel of Names').slice(0,80);document.title=$('#ttl').textContent;$('#md').textContent=d.m&&d.m!=='wheel'?'The host is using the '+(NM[d.m]||'other mode')+' — winners pop up here.':'';if(!busy)draw()}
-function onEv(d,first){if(!d||first)return;if(d.k==='wspin'&&d.d&&!busy)runSpin(W.a,+d.d.a||0,+d.d.t||0,Math.min(12,+d.d.s||5),()=>showWin(String(d.d.n)));
- else if(d.k==='wwin'&&d.d)showWin(String(d.d.n))}
+ $('#ttl').textContent=String(d.ti||'Wheel of Names').slice(0,80);document.title=$('#ttl').textContent;mode(MODES[d.m]?d.m:'wheel');const x=d.v||{};rSlot(x.slot);rCards(x.cards);rTeams(x.teams);rMulti(x.multi);loaded=1;if(!busy)draw()}
+let CID,TID,MID,mc=0,loaded=0,rb=0;
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function mode(m){['wheel','slot','cards','teams','multi'].forEach(k=>$('#v'+k).hidden=k!==m)}
+function flipShuffle(g){const cs=[...g.children],m=new Map(cs.map(c=>[c,c.getBoundingClientRect()]));shuf(cs).forEach(c=>g.append(c));
+ cs.forEach(c=>{const o=m.get(c),r=c.getBoundingClientRect();c.style.transition='none';c.style.transform='translate('+(o.left-r.left)+'px,'+(o.top-r.top)+'px) rotate('+((Math.random()-.5)*18)+'deg)'});
+ g.offsetWidth;cs.forEach(c=>{c.style.transition='transform .32s ease';c.style.transform=''})}
+function rCards(c){if(!c||!Array.isArray(c.n))return;const g=$('#cg');
+ if(c.id!==CID){CID=c.id;g.innerHTML='';c.n.forEach((t,u)=>{const b=document.createElement('div');b.className='card';b.dataset.u=u;b.textContent='?';g.append(b)});if(loaded&&c.n.length>1){let r=0;(function f(){flipShuffle(g);tick();if(++r<8)setTimeout(f,370)})()}}
+ (c.f||[]).forEach(u=>{const b=[...g.children].find(x=>x.dataset.u==u);if(b&&!b.classList.contains('up')){b.classList.add('up');b.textContent=String(c.n[u])}})}
+function rTeams(t){if(!t||!Array.isArray(t.t)||t.id===TID)return;TID=t.id;const g=$('#tg');g.innerHTML='';
+ t.t.forEach((m,i)=>{const d=document.createElement('div');d.className='team';d.style.borderColor=W.c[i%W.c.length];const h=document.createElement('b');h.textContent='Team '+(i+1);d.append(h);(m||[]).forEach(x=>{const p=document.createElement('div');p.textContent=String(x);d.append(p)});g.append(d)});if(loaded){tick();chime()}}
+function rMulti(m){if(!m)return;const g=$('#mg');if(m.id!==MID){MID=m.id;g.innerHTML='';mc=0}const r=m.r||[];
+ for(;mc<r.length;mc++){const d=document.createElement('div');d.className='rk';d.textContent=(['🥇','🥈','🥉'][mc]||(mc+1)+'.')+' '+String(r[mc]);g.append(d);if(loaded){tick();chime();boom()}}}
+function rSlot(s){if(s&&s.last&&!rb){const r=$('#r1');r.textContent=String(s.last);r.classList.add('lock')}}
+function reel(st,N){if(rb||!Array.isArray(st)||!Number.isFinite(N)||st.length<N+2)return;st=st.map(String);rb=1;let i=0;
+ const set=i=>{$('#r0').textContent=i>0?st[i-1]:'';const r=$('#r1');r.textContent=st[i];$('#r2').textContent=st[i+1];r.classList.remove('bump');void r.offsetWidth;r.classList.add('bump');r.classList.toggle('lock',i===N)};
+ (function f(){set(i);tick();if(i<N){i++;setTimeout(f,40+i*i*.55)}else rb=0})()}
+function onEv(d,first){if(!d||first)return;const x=d.d||{};if(d.k==='wspin'&&!busy)runSpin(W.a,+x.a||0,+x.t||0,Math.min(12,+x.s||5),()=>showWin(String(x.n)));else if(d.k==='wslot')reel(x.st,+x.N);else if(d.k==='wwin'&&x.n!=null)showWin(String(x.n))}
 $('#ok').onclick=()=>$('#ov').hidden=true;
 $('#sb').onclick=()=>{snd=!snd;$('#sb').textContent=snd?'🔊 Sound on':'🔇 Sound off';if(snd)tick()};
 $('#fsb').onclick=()=>{const s=$('#stage');try{document.fullscreenElement?document.exitFullscreen():s.requestFullscreen&&s.requestFullscreen()}catch(e){}setTimeout(draw,200)};

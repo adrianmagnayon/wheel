@@ -165,21 +165,22 @@ function spin(){if(busy||W)return;const a=act();
  const w=pickW(a),i=a.indexOf(w),[st,sa]=segs(a)[i],base=-Math.PI/2-(st+sa/2)+(Math.random()-.5)*sa*.7,from=ang,tgt=base+TAU*Math.ceil((from+TAU*(3+S.secs)-base)/TAU);
  emitL('wspin',{a:from,t:tgt,s:S.secs,n:w.t});runSpin(a,from,tgt,S.secs,()=>win(w))}
 function slot(a){busy=true;$('#go').disabled=true;const w=pickW(a),N=22+(Math.random()*8|0),R=()=>a[Math.random()*a.length|0].t,st=[];
- for(let i=0;i<N;i++){let t=R(),n=0;while(t===st[i-1]&&a.length>1&&n++<6)t=R();st.push(t)}st.push(w.t);st.push(R());
+ for(let i=0;i<N;i++){let t=R(),n=0;while(t===st[i-1]&&a.length>1&&n++<6)t=R();st.push(t)}st.push(w.t);st.push(R());emitL('wslot',{st:st.slice(),N});
  const set=i=>{$('#r0').textContent=i>0?st[i-1]:'';const r=$('#r1');r.textContent=st[i];$('#r2').textContent=st[i+1];r.classList.remove('bump');void r.offsetWidth;r.classList.add('bump');r.classList.toggle('lock',i===N)};
- let i=0;(function f(){set(i);tick();if(i<N){i++;setTimeout(f,40+i*i*.55)}else{setTimeout(()=>{busy=false;$('#go').disabled=false;win(w)},450)}})()}
+ let i=0;(function f(){set(i);tick();if(i<N){i++;setTimeout(f,40+i*i*.55)}else{setTimeout(()=>{busy=false;$('#go').disabled=false;VS.slot={last:w.t};sendState();win(w)},450)}})()}
 function flipShuffle(g){const cs=[...g.children],m=new Map(cs.map(c=>[c,c.getBoundingClientRect()]));shuffle(cs).forEach(c=>g.append(c));
  cs.forEach(c=>{const o=m.get(c),r=c.getBoundingClientRect();c.style.transition='none';c.style.transform='translate('+(o.left-r.left)+'px,'+(o.top-r.top)+'px) rotate('+((Math.random()-.5)*18)+'deg)'});
  g.offsetWidth;cs.forEach(c=>{c.style.transition='transform .32s ease';c.style.transform=''})}
 function deal(){const g=$('#cg'),a=shuffle(act().slice());if(!a.length)return toast('Add some names first');g.innerHTML='';
- a.forEach(o=>{const b=document.createElement('button');b.className='card';b.textContent='?';b.onclick=()=>{if(busy||b.classList.contains('up'))return;b.classList.add('up');b.textContent=o.t;win(o)};g.append(b)});
+ VS.cards={id:Math.random().toString(36).slice(2),n:a.map(o=>o.t),f:[]};sendState();
+ a.forEach((o,u)=>{const b=document.createElement('button');b.className='card';b.textContent='?';b.onclick=()=>{if(busy||b.classList.contains('up'))return;b.classList.add('up');b.textContent=o.t;VS.cards.f.push(u);sendState();win(o)};g.append(b)});
  if(a.length<2)return;busy=true;$('#go').disabled=true;let r=0;(function f(){flipShuffle(g);tick();if(++r<8)setTimeout(f,370);else setTimeout(()=>{busy=false;$('#go').disabled=false},370)})()}
 function teams(a){if(!a.length)return toast('Add some names first');const k=Math.max(2,Math.min(+$('#tn').value||2,20)),b=shuffle(a.slice()),g=$('#tg'),T=Array.from({length:k},()=>[]);g.innerHTML='';
- b.forEach((o,i)=>T[i%k].push(o.t));
+ b.forEach((o,i)=>T[i%k].push(o.t));VS.teams={id:Math.random().toString(36).slice(2),t:T};sendState();
  T.forEach((m,i)=>{const d=document.createElement('div');d.className='team';d.style.borderColor=S.cols[i%S.cols.length];const h=document.createElement('b');h.textContent='Team '+(i+1);d.append(h);m.forEach(x=>{const p=document.createElement('div');p.textContent=x;d.append(p)});g.append(d)});tick();chime()}
-function multi(a){const n=Math.max(1,Math.min(+$('#mn').value||3,a.length)),pool=a.slice(),ps=[],g=$('#mg');g.innerHTML='';busy=true;$('#go').disabled=true;
+function multi(a){const n=Math.max(1,Math.min(+$('#mn').value||3,a.length)),pool=a.slice(),ps=[],g=$('#mg');g.innerHTML='';busy=true;$('#go').disabled=true;VS.multi={id:Math.random().toString(36).slice(2),r:[]};
  for(let i=0;i<n;i++){const w=pickW(pool);ps.push(w);pool.splice(pool.indexOf(w),1)}
- let i=0;(function f(){const o=ps[i],d=document.createElement('div');d.className='rk';d.textContent=(['🥇','🥈','🥉'][i]||(i+1)+'.')+' '+o.t;g.append(d);emitL('wwin',{n:o.t});tick();chime();boom();speak(o.t);
+ let i=0;(function f(){const o=ps[i],d=document.createElement('div');d.className='rk';d.textContent=(['🥇','🥈','🥉'][i]||(i+1)+'.')+' '+o.t;g.append(d);VS.multi.r.push(o.t);sendState();tick();chime();boom();speak(o.t);
   if(++i<n)setTimeout(f,1100);else{busy=false;$('#go').disabled=false;ps.forEach(o=>record(o,S.after==='ask'?'cross':S.after))}})()}
 /* winners, history, undo */
 function record(o,type){const L=cur(),k=L.i.indexOf(o);S.hist.unshift({t:o.t,l:L.n,d:Date.now()});S.hist.length=Math.min(S.hist.length,60);ST.push({o,L,k,type});
@@ -194,10 +195,10 @@ function win(o){boom();chime();speak(o.t);if(S.mode!=='wheel')emitL('wwin',{n:o.
 function showWin(n){boom();chime();speak(n);fillWin(n);const b=$('#ob');b.innerHTML='';const e=document.createElement('button');e.className='b big pri';e.textContent='OK';e.onclick=()=>$('#ov').hidden=true;b.append(e);$('#ov').hidden=false}
 function hist(){const b=$('#hl');b.innerHTML='';if(!S.hist.length)b.textContent='No picks yet';S.hist.slice(0,30).forEach((h,i)=>{const d=document.createElement('div');d.textContent=(i+1)+'. '+h.t+' · '+h.l;b.append(d)})}
 /* live view (Firebase Realtime Database) */
-const Q=new URLSearchParams(location.search),DB=(Q.get('db')||'https://scoreboard-716f6-default-rtdb.firebaseio.com').replace(/\/$/,'');let LIVE=null;
+const Q=new URLSearchParams(location.search),DB=(Q.get('db')||'https://scoreboard-716f6-default-rtdb.firebaseio.com').replace(/\/$/,'');let LIVE=null,VS={};
 const fb=(p,v)=>fetch(DB+'/wheel/'+LIVE+'/'+p+'.json',{method:'PUT',body:JSON.stringify(v)}).catch(()=>toast('Live sync failed'));
 const emitL=(k,d)=>{if(LIVE)fb('ev',{k,d,id:Math.random().toString(36).slice(2)})};
-function sendState(){if(!LIVE)return;fb('state',{ti:S.title,m:S.mode,c:S.cols,a:act().slice(0,200).map(o=>[o.t.slice(0,40),o.w]),ts:Date.now()})}
+function sendState(){if(!LIVE)return;fb('state',{ti:S.title,m:S.mode,c:S.cols,a:act().slice(0,200).map(o=>[o.t.slice(0,40),o.w]),ts:Date.now(),v:VS})}
 function stopLive(){const r=LIVE;LIVE=null;fetch(DB+'/wheel/'+r+'.json',{method:'DELETE'}).catch(()=>{});$('#golive').textContent='Go live';$('#vl').hidden=$('#vc').hidden=true;$('#lc').textContent='Go live gives you a viewer link.'}
 $('#golive').onclick=()=>{if(LIVE)return stopLive();LIVE=(Q.get('room')||Math.random().toString(36).slice(2,6)).toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20)||'wheel';const u=new URL('viewer.html',location.href);u.searchParams.set('room',LIVE);if(Q.get('db'))u.searchParams.set('db',Q.get('db'));$('#vl').value=u.href;$('#vl').hidden=$('#vc').hidden=false;$('#golive').textContent='Stop live';$('#lc').textContent='Live in room “'+LIVE+'”. Send the viewer link to others.';sendState()};
 $('#vc').onclick=()=>{$('#vl').select();try{navigator.clipboard.writeText($('#vl').value).then(()=>toast('Link copied'),()=>toast('Press and hold to copy'))}catch(e){toast('Press and hold to copy')}};
