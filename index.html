@@ -98,7 +98,6 @@ label{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
         <label>Volume <input type="range" class="volr" min="0" max="100" style="flex:1"> <button class="b mutb"></button> <button class="b" id="tsb">▶ Test sound</button></label>
         <label><input type="checkbox" id="snd"> Sound effects</label>
         <label><input type="checkbox" id="spk"> Speak the winner’s name (Filipino voice)</label>
-        <label>Voice <select id="vsel" style="flex:1;min-width:0"></select></label><div class="cnt" id="vn"></div>
       </div>
       <div class="box"><h3>Winner history</h3><div id="hl"></div>
         <div class="r"><button class="b" id="und">↶ Undo last pick</button><button class="b" id="hc">Clear history</button></div>
@@ -173,13 +172,10 @@ const tick=()=>{if(S.snd)beep(800+Math.random()*100,.06,0,.55)},chime=()=>{if(S.
 let VOICES=[];function loadV(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){}}
 try{loadV()}catch(e){}
 const isFil=v=>/^(fil|tl)([-_]|$)|^en[-_]PH$/i.test(v.lang)||/filipino|tagalog/i.test(v.name);
-function pickVoice(pref){const L=VOICES;if(pref){const v=L.find(x=>x.voiceURI===pref);if(v)return v}
- return L.find(x=>/^(fil|tl)([-_]|$)/i.test(x.lang))||L.find(x=>/^en[-_]PH$/i.test(x.lang))||L.find(isFil)||L.find(x=>/^(id|ms)([-_]|$)/i.test(x.lang))||null}
-function utter(t,vol,pref){const u=new SpeechSynthesisUtterance(t),v=pickVoice(pref);if(v){u.voice=v;u.lang=v.lang}else u.lang='fil-PH';u.volume=vol;u.rate=.9;return u}
-const say=t=>{if(S.mute||S.vol<=0)return;try{speechSynthesis.cancel();setTimeout(()=>{try{speechSynthesis.speak(utter(t,S.vol,S.voice))}catch(e){}},120)}catch(e){}};
-function fillVoices(){const s=$('#vsel');if(!s)return;loadV();const L=VOICES.slice().sort((a,b)=>isFil(b)-isFil(a)||a.name.localeCompare(b.name));s.innerHTML='<option value="">Auto (Filipino if available)</option>';
- L.forEach(v=>{const o=document.createElement('option');o.value=v.voiceURI;o.textContent=v.name+' ('+v.lang+')';s.append(o)});s.value=S.voice||'';
- const v=pickVoice(S.voice);$('#vn').textContent=v?(isFil(v)?'Using Filipino voice: ':'No Filipino voice found, using: ')+v.name+' ('+v.lang+')'+(isFil(v)?'':'. Install one in your device settings (iPad: Settings › Accessibility › Spoken Content › Voices › Filipino).'):'Using your device’s default voice.'}
+function pickVoice(){const L=VOICES,q=v=>/enhanced|premium|natural|google/i.test(v.name)?0:1;
+ for(const f of [x=>/^(fil|tl)([-_]|$)/i.test(x.lang),x=>/^en[-_]PH$/i.test(x.lang),isFil,x=>/^(id|ms)([-_]|$)/i.test(x.lang)]){const m=L.filter(f).sort((a,b)=>q(a)-q(b));if(m.length)return m[0]}return null}
+function utter(t,vol){const u=new SpeechSynthesisUtterance(t),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='fil-PH';u.volume=vol;u.rate=.85;u.pitch=1.05;return u}
+const say=t=>{if(S.mute||S.vol<=0)return;try{speechSynthesis.cancel();setTimeout(()=>{try{speechSynthesis.speak(utter(t,S.vol))}catch(e){}},120)}catch(e){}};
 const speak=t=>{if(S.speak)say(t)};
 function silWav(){const n=800,b=new Uint8Array(44+n),d=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);let s='';b.forEach(x=>s+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(s)}
 let AU=null;
@@ -269,7 +265,7 @@ Object.keys(MODES).forEach(m=>{const b=document.createElement('button');b.classN
 [...Object.keys(P),'Custom'].forEach(k=>{const o=document.createElement('option');o.textContent=k;$('#th').append(o)});
 S.cols.forEach((c,i)=>{const e=document.createElement('input');e.type='color';e.value=c;e.title='Wheel color '+(i+1);e.oninput=()=>{S.cols[i]=e.value;custom();draw()};$('#cp').append(e)});
 function custom(){S.theme='Custom';$('#th').value='Custom';save()}
-function sync(){$('#ttl').value=S.title;$('#th').value=S.theme;$('#bgc').value=S.bg||'#f6f4ff';$('#acc').value=S.ac||'#7c3aed';document.querySelectorAll('#cp input').forEach((e,i)=>e.value=S.cols[i]);$('#af').value=S.after;$('#secs').value=S.secs;$('#sv').textContent=S.secs;$('#snd').checked=S.snd;$('#spk').checked=!!S.speak;$('#fx2').checked=S.fx;volUI();fillVoices()}
+function sync(){$('#ttl').value=S.title;$('#th').value=S.theme;$('#bgc').value=S.bg||'#f6f4ff';$('#acc').value=S.ac||'#7c3aed';document.querySelectorAll('#cp input').forEach((e,i)=>e.value=S.cols[i]);$('#af').value=S.after;$('#secs').value=S.secs;$('#sv').textContent=S.secs;$('#snd').checked=S.snd;$('#fx2').checked=S.fx;$('#spk').checked=!!S.speak;volUI()}
 $('#th').onchange=e=>{const p=P[e.target.value];if(p){S.theme=S.el=e.target.value;S.bg=p.bg;S.ac=p.ac;S.cols=p.c.slice();sync();theme()}save()};
 $('#bgc').oninput=e=>{S.bg=e.target.value;custom();theme()};
 $('#acc').oninput=e=>{S.ac=e.target.value;custom();theme()};
@@ -279,7 +275,6 @@ $('#ttl2').oninput=e=>{if(W)return;S.title=e.target.value;$('#ttl').value=S.titl
 $('#af').onchange=e=>{S.after=e.target.value;save()};
 $('#secs').oninput=e=>{S.secs=+e.target.value;$('#sv').textContent=S.secs;save()};
 $('#snd').onchange=e=>{S.snd=e.target.checked;save()};
-$('#spk').onchange=e=>{S.speak=e.target.checked;save();if(S.speak)speak('Ready')};
 $('#ls').onchange=e=>{S.cur=+e.target.value;lists();rows();draw();save()};
 $('#lnm').oninput=e=>{cur().n=e.target.value;$('#ls').selectedOptions[0].textContent=e.target.value||'Untitled';save()};
 $('#ln').onclick=()=>{S.lists.push({n:'New list '+(S.lists.length+1),i:[]});S.cur=S.lists.length-1;lists();rows();draw();save();$('#lnm').select()};
@@ -304,7 +299,7 @@ $('#cno').onclick=()=>{if(cr)URL.revokeObjectURL(cr.u);cr=null;$('#crop').hidden
 $('#fx2').onchange=e=>{S.fx=e.target.checked;save();theme();sendState()};
 document.querySelectorAll('.volr').forEach(e=>e.oninput=()=>{S.vol=e.value/100;if(S.vol>0)S.mute=false;volUI();save();beep(660,.15,0,.6)});
 document.querySelectorAll('.mutb').forEach(b=>b.onclick=()=>{S.mute=!S.mute;volUI();save();if(!S.mute)beep(660,.15,0,.6)});
-['click','touchend','keydown'].forEach(ev=>addEventListener(ev,unlock,{passive:true}));$('#snk').onclick=()=>{unlock();testSound()};$('#tsb').onclick=testSound;$('#vsel').onchange=e=>{S.voice=e.target.value;save();fillVoices();say('Juan Dela Cruz')};try{speechSynthesis.onvoiceschanged=()=>{loadV();fillVoices()}}catch(e){}
+['click','touchend','keydown'].forEach(ev=>addEventListener(ev,unlock,{passive:true}));$('#snk').onclick=()=>{unlock();testSound()};$('#tsb').onclick=testSound;$('#spk').onchange=e=>{S.speak=e.target.checked;save();if(S.speak)say('Juan Dela Cruz')};try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
 $('#exb').onclick=()=>{const t=JSON.stringify({v:1,lists:S.lists.map(l=>({n:l.n,i:l.i.map(o=>({t:o.t,x:o.x,w:o.w,img:o.img||undefined}))}))});$('#xt').value=t;try{navigator.clipboard.writeText(t).then(()=>toast('Copied to clipboard'),()=>toast('Select and copy the text'))}catch(e){}};
 $('#imb').onclick=()=>{try{const ls=(JSON.parse($('#xt').value).lists||[]).slice(0,30);ls.forEach(l=>S.lists.push({n:String(l.n||'Imported').slice(0,60),i:(l.i||[]).slice(0,500).map(o=>({t:String(o.t||'').slice(0,80),x:o.x?1:0,w:1,k:S.seq++,img:/^data:image\//.test(o.img||'')?o.img:undefined}))}));S.cur=S.lists.length-1;lists();rows();draw();save();toast('Imported '+ls.length+' list(s)')}catch(e){toast('That doesn’t look like exported lists')}};
 $('#go').onclick=spin;$('#wh').onclick=()=>{if(S.mode==='wheel')spin()};
