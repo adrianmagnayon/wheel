@@ -66,6 +66,34 @@ label{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:90;padding:16px}
 #cc{width:min(80vw,320px);aspect-ratio:1;touch-action:none;border-radius:12px;background:#000;display:block;margin:8px auto}
 #snk{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);translate:-50% 0;z-index:100;font-size:1.1rem;padding:12px 22px;box-shadow:0 4px 16px #0006}
+/* 3D look */
+.b,.go,select,input[type=number]{background-image:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,0) 60%,rgba(0,0,0,.08));box-shadow:0 4px 0 rgba(0,0,0,.28),0 8px 14px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.55);transition:transform .08s,box-shadow .08s}
+.b:active,.mode:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28),0 2px 4px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.4)}
+.go{box-shadow:0 7px 0 rgba(0,0,0,.35),0 14px 22px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.5);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.go:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.35),0 4px 8px rgba(0,0,0,.3)}
+.mode{background-image:linear-gradient(145deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%,rgba(0,0,0,.1));box-shadow:0 6px 0 rgba(0,0,0,.22),0 14px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .15s,box-shadow .15s}
+.mode:hover{transform:perspective(700px) translateY(-5px) rotateX(8deg)}
+.mode i{filter:drop-shadow(0 4px 3px rgba(0,0,0,.35))}
+.box,#stage{box-shadow:0 12px 30px rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.08);background-image:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,0) 40%)}
+.ttl,#ttl{text-shadow:0 1px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.16),0 3px 0 rgba(0,0,0,.14),0 4px 0 rgba(0,0,0,.12),0 10px 14px rgba(0,0,0,.28)}
+.wrap{transform:perspective(1300px) rotateX(16deg);transform-origin:50% 70%}
+.wrap::before{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5);transform:translateY(14px);z-index:-1}
+.wrap::after{content:'';position:absolute;left:6%;right:6%;bottom:-8%;height:9%;background:radial-gradient(ellipse at center,rgba(0,0,0,.4),transparent 70%);filter:blur(5px);z-index:-2}
+#wh{border-radius:50%;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.ptr{border-top-color:#e63946;filter:drop-shadow(0 4px 3px rgba(0,0,0,.5))}
+#reel{perspective:700px;background:linear-gradient(var(--bg),var(--sf) 40%,var(--sf) 60%,var(--bg));box-shadow:0 14px 0 rgba(0,0,0,.2),0 24px 30px rgba(0,0,0,.3),inset 0 10px 18px rgba(0,0,0,.25),inset 0 -10px 18px rgba(0,0,0,.25)}
+#r0{transform:rotateX(40deg) scale(.92);transform-origin:50% 100%}
+#r2{transform:rotateX(-40deg) scale(.92);transform-origin:50% 0}
+#r1{text-shadow:0 2px 0 rgba(0,0,0,.2),0 5px 8px rgba(0,0,0,.25)}
+#cg{perspective:900px}
+.card{background-image:linear-gradient(145deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%,rgba(0,0,0,.2));box-shadow:0 6px 0 rgba(0,0,0,.3),0 12px 18px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.5)}
+.card.up{animation:flip .55s ease;box-shadow:0 3px 0 rgba(0,0,0,.25),0 8px 14px rgba(0,0,0,.2)}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}
+.team,.rk{box-shadow:0 5px 0 rgba(0,0,0,.2),0 12px 18px rgba(0,0,0,.18);background-image:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,0))}
+#wn{text-shadow:0 2px 0 #c9c9c9,0 4px 0 #aaa,0 6px 0 #888,0 8px 0 #666,0 12px 20px rgba(0,0,0,.6);animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:perspective(700px) rotateX(70deg) scale(.4);opacity:0}to{transform:perspective(700px) rotateX(0) scale(1);opacity:1}}
+#wi img{box-shadow:0 8px 0 rgba(0,0,0,.3),0 18px 28px rgba(0,0,0,.5)}
+.ov small{text-shadow:0 2px 0 rgba(0,0,0,.5)}
 </style></head><body>
 <div class="fxl" id="fx"></div>
 <div id="home" class="app">
@@ -161,6 +189,9 @@ function applyTh(t){TH=t||{e:[]};const r=document.documentElement.style,b=docume
 function rimDraw(c,R,C){const E=Array.isArray(TH.e)?TH.e:[];
  if(TH.rim==='dots'){for(let i=0;i<28;i++){const a=i/28*TAU;c.beginPath();c.arc(R+Math.cos(a)*(R-4),R+Math.sin(a)*(R-4),4,0,TAU);c.fillStyle=C[i%C.length];c.fill();c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1;c.stroke()}}
  else if(TH.rim==='emoji'&&E.length){c.font='13px serif';c.textAlign='center';c.textBaseline='middle';for(let i=0;i<24;i++){const a=i/24*TAU;c.fillText(E[i%E.length],R+Math.cos(a)*(R-9),R+Math.sin(a)*(R-9))}}}
+function shade3d(c,R){let g=c.createRadialGradient(R*.7,R*.55,R*.05,R,R,R);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(.5,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.38)');c.beginPath();c.arc(R,R,R-6,0,TAU);c.fillStyle=g;c.fill();
+ g=c.createLinearGradient(0,0,2*R,2*R);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(120,120,120,.5)');g.addColorStop(1,'rgba(0,0,0,.7)');c.beginPath();c.arc(R,R,R-5,0,TAU);c.lineWidth=7;c.strokeStyle=g;c.stroke()}
+function hub3d(c,R,ac){const r=R*.1,g=c.createRadialGradient(R-r*.35,R-r*.4,r*.1,R,R,r*1.1);g.addColorStop(0,'#fff');g.addColorStop(.35,ac);g.addColorStop(1,'rgba(0,0,0,.65)');c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=10;c.shadowOffsetY=4;c.beginPath();c.arc(R,R,r,0,TAU);c.fillStyle=ac;c.fill();c.restore();c.beginPath();c.arc(R,R,r,0,TAU);c.fillStyle=g;c.fill();c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.8)';c.stroke()}
 function hubDraw(c,R){if(TH.hub){c.font=(R*.12)+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#000';c.fillText(TH.hub,R,R+1)}}
 const thObj=()=>{const T=P[S.el]||{},f=S.fx;return{bg:S.bg,ac:S.ac,e:f?T.e||[]:[],rim:f?T.rim||'':'',hub:f?T.hub||'':'',dir:T.dir||'',bgi:f?T.bgi||'':''}};
 const theme=()=>applyTh(thObj());
@@ -197,8 +228,8 @@ function draw(){const cv=$('#wh'),d=devicePixelRatio||1,w=cv.clientWidth;if(!w)r
   let tx=R-22;const ir=Math.min(R*.1,R*sa*.45);
   if(o.img&&ir>8){const im=img(o.img);if(im.complete&&im.naturalWidth){c.save();c.beginPath();c.arc(R-14-ir,0,ir,0,TAU);c.clip();c.drawImage(im,R-14-2*ir,-ir,2*ir,2*ir);c.restore()}tx=R-22-2*ir-4}
   c.fillStyle=lum(col)>.6?'#111':'#fff';const fs=Math.max(9,Math.min(R*.13,R*sa*.55));let t=o.t,cut=0;c.font='600 '+fs+'px system-ui,sans-serif';const mw=tx-R*.15;
-  while(c.measureText(t).width>mw&&t.length>1){t=t.slice(0,-1);cut=1}if(cut)t=t.slice(0,-1)+'…';c.fillText(t,tx,0);c.restore()});
- rimDraw(c,R,C);c.beginPath();c.arc(R,R,R*.1,0,TAU);c.fillStyle=ac;c.fill();c.lineWidth=4;c.strokeStyle='#fff';c.stroke();hubDraw(c,R)}
+  while(c.measureText(t).width>mw&&t.length>1){t=t.slice(0,-1);cut=1}if(cut)t=t.slice(0,-1)+'…';c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=3;c.shadowOffsetY=1;c.fillText(t,tx,0);c.restore()});
+ shade3d(c,R);rimDraw(c,R,C);hub3d(c,R,ac);hubDraw(c,R)}
 function runSpin(a,st,tgt,secs,done){busy=true;$('#go').disabled=true;const g=segs(a),t0=performance.now(),D=secs*1000;let last=-1;ang=st;
  (function f(t){const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,4);ang=st+(tgt-st)*e;const pos=(((-Math.PI/2-ang)%TAU)+TAU)%TAU,i=g.findIndex(x=>pos>=x[0]&&pos<x[0]+x[1]);if(i!==last){if(last>=0)tick();last=i}draw();
   if(p<1)requestAnimationFrame(f);else{busy=false;$('#go').disabled=false;ang=tgt%TAU;draw();done()}})(t0)}
