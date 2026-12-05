@@ -47,7 +47,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-appl
 #snk{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);translate:-50% 0;z-index:100;font-size:1.1rem;padding:12px 22px;box-shadow:0 4px 16px #0006}
 </style></head><body>
 <div id="stage">
-  <div class="top"><span class="cnt" id="st">Connecting…</span><span><span class="vc"><button class="b" id="sb">🔊</button><button class="b" id="tsb" title="Test sound">▶</button><button class="b" id="spb" title="Speak winners">🗣 On</button><input type="range" id="vs" class="volr" min="0" max="100" value="90" aria-label="Volume"></span> <button class="b" id="fsb">⛶ Full screen</button></span></div>
+  <div class="top"><span class="cnt" id="st">Connecting…</span><span><span class="vc"><button class="b" id="sb">🔊</button><button class="b" id="tsb" title="Test sound">▶</button><input type="range" id="vs" class="volr" min="0" max="100" value="90" aria-label="Volume"></span> <button class="b" id="fsb">⛶ Full screen</button></span></div>
   <h1 id="ttl">Wheel of Names</h1>
   <div id="jn" hidden><input id="rc" placeholder="Room code"><button class="b pri" id="jb">Join</button></div>
   <div class="view" id="vwheel"><div class="wrap" id="ww"><div class="ptr"></div><canvas id="wh"></canvas></div></div>
@@ -78,10 +78,11 @@ function unlock(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)
 let VOICES=[];function loadV(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){}}
 try{loadV()}catch(e){}
 const isFil=v=>/^(fil|tl)([-_]|$)|^en[-_]PH$/i.test(v.lang)||/filipino|tagalog/i.test(v.name);
-function pickVoice(pref){const L=VOICES;if(pref){const v=L.find(x=>x.voiceURI===pref);if(v)return v}
- return L.find(x=>/^(fil|tl)([-_]|$)/i.test(x.lang))||L.find(x=>/^en[-_]PH$/i.test(x.lang))||L.find(isFil)||L.find(x=>/^(id|ms)([-_]|$)/i.test(x.lang))||null}
-function utter(t,vol,pref){const u=new SpeechSynthesisUtterance(t),v=pickVoice(pref);if(v){u.voice=v;u.lang=v.lang}else u.lang='fil-PH';u.volume=vol;u.rate=.9;return u}
-function sayV(t){if(!spk||mute||!vol)return;try{speechSynthesis.cancel();setTimeout(()=>{try{speechSynthesis.speak(utter(t,vol,''))}catch(e){}},120)}catch(e){}}
+function pickVoice(){const L=VOICES,sc=v=>(/natural|neural|premium|enhanced|online|google|siri|microsoft/i.test(v.name)?3:0)+(v.localService===false?1:0)-(/compact|espeak/i.test(v.name)?3:0);
+ for(const f of [x=>/^(fil|tl)([-_]|$)/i.test(x.lang),x=>/^en[-_]PH$/i.test(x.lang),isFil,x=>/^(id|ms)([-_]|$)/i.test(x.lang)]){const m=L.filter(f).sort((a,b)=>sc(b)-sc(a));if(m.length)return m[0]}return null}
+function clean(t){return String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/[_\-\/]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/\b([A-Z]{4,})\b/g,w=>w[0]+w.slice(1).toLowerCase()).replace(/\./g,' ').replace(/\s+/g,' ').trim()}
+function utter(t,vol){const u=new SpeechSynthesisUtterance(clean(t)+'.'),v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='fil-PH';u.volume=vol;u.rate=.95;u.pitch=1;return u}
+function sayV(t){if(mute||!vol)return;try{speechSynthesis.cancel();setTimeout(()=>{try{speechSynthesis.speak(utter(t,vol))}catch(e){}},120)}catch(e){}}
 function testSound(){unlock();if(mute||!vol)return;beep(880,.15,0,1);chime();sayV('Juan Dela Cruz')}
 function boom(){const c=$('#cf'),x=c.getContext('2d');c.width=c.clientWidth;c.height=c.clientHeight;const ps=Array.from({length:120},()=>({x:c.width/2,y:c.height/2,vx:(Math.random()-.5)*14,vy:-Math.random()*14-3,r:Math.random()*6+3,c:W.c[Math.random()*W.c.length|0],a:Math.random()*6,e:(Array.isArray(TH.e)&&TH.e.length&&Math.random()<.5)?TH.e[Math.random()*TH.e.length|0]:0}));let f=0;(function z(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.a+=.2;x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.a);if(p.e){x.font='26px serif';x.textAlign='center';x.fillText(p.e,0,0)}else x.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6);x.restore()});if(++f<110)requestAnimationFrame(z);else x.clearRect(0,0,c.width,c.height)})()}
 let TH={e:[]};
@@ -142,7 +143,7 @@ $('#sb').onclick=()=>{mute=!mute;mu();if(!mute)beep(660,.15,0,.6)};
 $('#vs').oninput=e=>{vol=e.target.value/100;if(vol>0)mute=false;mu();beep(660,.15,0,.6)};
 $('#fsb').onclick=()=>{const s=$('#stage');try{document.fullscreenElement?document.exitFullscreen():s.requestFullscreen&&s.requestFullscreen()}catch(e){}setTimeout(draw,200)};
 $('#jb').onclick=()=>{const c=$('#rc').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');if(c){Q.set('room',c);location.search='?'+Q}};
-addEventListener('resize',draw);['click','touchend','keydown'].forEach(ev=>addEventListener(ev,unlock,{passive:true}));$('#snk').onclick=()=>{unlock();testSound()};$('#tsb').onclick=testSound;$('#spb').onclick=()=>{spk=!spk;$('#spb').textContent=spk?'🗣 On':'🗣 Off'};try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
+addEventListener('resize',draw);['click','touchend','keydown'].forEach(ev=>addEventListener(ev,unlock,{passive:true}));$('#snk').onclick=()=>{unlock();testSound()};$('#tsb').onclick=testSound;try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
 if(!room){$('#jn').hidden=false;$('#ww').hidden=true;$('#st').textContent='Enter the room code'}else{stream('state',onState);stream('ev',onEv)}
 draw();
 </script></body></html>
